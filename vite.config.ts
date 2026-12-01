@@ -8,12 +8,10 @@ export default defineConfig({
     port: 5173,
     strictPort: false,
     proxy: {
-      // Proxy local hacia la API pública de MEXC (evita bloqueos CORS en el navegador).
-      // Solo endpoints públicos de mercado: NO se envía ninguna API Key.
-      '/mexc-api': {
-        target: 'https://api.mexc.com',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/mexc-api/, '')
+      // Conecta la UI en Vue con el Backend autenticado FastAPI en localhost:8000
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true
       }
     }
   }

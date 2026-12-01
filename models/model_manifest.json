@@ -1,0 +1,40 @@
+{
+  "model_version": "v1.0-cap8-lstm",
+  "architecture": "LSTM(input_size=1, hidden_size=32, num_layers=1) -> Dropout(0.1) -> Linear(32, 1)",
+  "checkpoint_file": "mejor_lstm_cfg1_h32_lr1e-3_seed42.pt",
+  "scaler_file": "scaler_TR_cap8.joblib",
+  "asset": "BTCUSDT",
+  "timeframe_trained": "1d",
+  "features_contract": [
+    "lag_19",
+    "lag_18",
+    "lag_17",
+    "lag_16",
+    "lag_15",
+    "lag_14",
+    "lag_13",
+    "lag_12",
+    "lag_11",
+    "lag_10",
+    "lag_9",
+    "lag_8",
+    "lag_7",
+    "lag_6",
+    "lag_5",
+    "lag_4",
+    "lag_3",
+    "lag_2",
+    "lag_1",
+    "lag_0"
+  ],
+  "n_lags": 20,
+  "train_samples": 1384,
+  "val_samples": 296,
+  "test_samples": 298,
+  "te_period": "2026-01-29 to 2026-11-22",
+  "te_metrics": {
+    "zero_baseline_rmse": 0.023909,
+    "linear_regression_rmse": 0.024144,
+    "lstm_rmse": 0.023883
+  }
+}

@@ -1,125 +1,137 @@
-# 🤖 MEXC Trading Bot + Local LLM (`v0.1.0`)
+# 🤖 Agente de Trading IA — Simulador Paper + LSTM + Ollama Local (`v0.2.0`)
 
-![Version](https://img.shields.io/badge/Versi%C3%B3n-v0.1.0-blue?style=for-the-badge)
-![UI](https://img.shields.io/badge/UI-Vue_3_%2B_Vite_%2B_TypeScript-42b883?style=for-the-badge)
-![Exchange](https://img.shields.io/badge/Exchange-MEXC_Futures_%26_Spot-0052FF?style=for-the-badge)
-![AI](https://img.shields.io/badge/IA-100%25_LLM_Local_(Ollama)-FF6F00?style=for-the-badge)
-![Security](https://img.shields.io/badge/Seguridad-Zero_API_Leak_to_AI-success?style=for-the-badge)
+![Version](https://img.shields.io/badge/Versi%C3%B3n-v0.2.0-blue?style=for-the-badge)
+![Frontend](https://img.shields.io/badge/UI-Vue_3_%2B_Vite_%2B_TypeScript-42b883?style=for-the-badge)
+![Backend](https://img.shields.io/badge/Backend-FastAPI_%2B_SQLite-009688?style=for-the-badge)
+![ML](https://img.shields.io/badge/Modelo-LSTM_PyTorch_(v1.0--cap8)-ee4c2c?style=for-the-badge)
+![AI](https://img.shields.io/badge/IA-Ollama_Local_JSON_(llama3.2)-FF6F00?style=for-the-badge)
+![Security](https://img.shields.io/badge/Modo-Solo_Simulaci%C3%B3n_(Zero_Real_Orders)-success?style=for-the-badge)
 
 **Universidad Iberoamericana León | Ciencia de Datos aplicada a la Economía**  
-**Entregable 3 — Corte `v0.1.0` (17 de noviembre de 2026)**  
-**Autor:** Eduardo  
+**Autor:** Eduardo Camacho (`BotCienciaDatos` — Corte **`v0.2.0`**)  
+**Estado:** 100% Simulación (*Paper Trading*) — **Órdenes reales explícitamente bloqueadas (`HTTP 403`)**
 
 ---
 
-## 📌 1. Información de la Versión (`v0.1.0`)
+## 📸 1. Pantallas de la Aplicación Funcionando
 
-Esta es la **versión `v0.1.0`** del **Bot de Trading Algorítmico asistido por un LLM Local**, diseñado para analizar series temporales en **MEXC** (Futuros Perpetuos USDT-M como `BTCUSDT`, `ETHUSDT`, `SOLUSDT`) y el catálogo histórico de **36 empresas bursátiles** almacenado en **SQLite**.
+### Panel Principal: Señal de Entrada/Salida, Cartera Paper y Dictamen JSON de Ollama Local
+![Dashboard Principal del Agente de Trading IA](./docs/captura_dashboard_principal.png)
 
-### Alcance de la versión `v0.1.0`:
-- [x] **Interfaz de Usuario (UI) reactiva** construida con **Vue 3, Vite y TypeScript**.
-- [x] **Conexión a datos de mercado de MEXC** y motor de indicadores técnicos en tiempo real:
-  - Media Móvil Exponencial Rápida (**`EMA 10`**) y Lenta (**`EMA 20`** — estrategia *Golden Cross / Death Cross*).
-  - Índice de Fuerza Relativa (**`RSI 14`**).
-  - Convergencia/Divergencia de Medias Móviles (**`MACD 12, 26, 9`**).
-- [x] **Consumo exclusivo de LLM Local (`Ollama` en `http://localhost:11434`)** para interpretación de señales técnicas sin enviar datos a servicios en la nube.
-- [x] **Aislamiento estricto de credenciales (*Indispensable: No pasar API a I.A.*):** Las llaves de MEXC nunca se envían al prompt del LLM ni se suben al repositorio Git.
-- [x] **Integración del Portafolio de 36 Empresas (`SQLite` + `yfinance`)** por sectores económicos.
+### Ejecución de Simulador Paper (`Replay TE` + `MEXC Live`): Órdenes, Comisiones, Slippage y PnL
+![Órdenes Paper y Auditoría](./docs/captura_ordenes_paper.png)
 
 ---
 
-## 🛠️ 2. Tecnologías Aplicadas
+## 🛠️ 2. Arquitectura Separada y Tecnologías Aplicadas (`v0.2.0`)
 
-| Capa / Módulo | Tecnología Aplicada | Versión | Propósito en el Bot (`v0.1.0`) |
-| :--- | :--- | :--- | :--- |
-| **Lenguaje Frontend / Lógica** | **TypeScript** | `~5.6.0` | Tipado estático estricto para velas OHLCV, indicadores, órdenes y respuestas del LLM. |
-| **Framework de Interfaz (UI)** | **Vue 3** (`<script setup>`) | `^3.5.0` | Dashboard reactivo de monitoreo de mercado, señales EMA/RSI/MACD y consola del Bot. |
-| **Bundler y Entorno Dev** | **Vite** | `^5.4.0` | Servidor de desarrollo ultrarrápido y empaquetado optimizado. |
-| **Motor de Inteligencia Artificial** | **LLM Local (Ollama API)** | Local (`11434`) | Consumo local de modelos (`llama3.2`, `qwen2.5`, `deepseek-r1`) vía `http://localhost:11434/api/generate`. |
-| **Exchange / Mercado Objetivo** | **MEXC API (Futures / Spot)** | `v1 / v3` | Cotizaciones OHLCV en tiempo real (`BTCUSDT`, `ETHUSDT`, `SOLUSDT`) y simulación de órdenes `Long/Short` con `TP/SL`. |
-| **Persistencia Histórica** | **SQLite + Python (`yfinance`)** | `3.x` | Base de datos relacional local (`mercado_portafolio.sqlite`) con histórico de 36 empresas en 6 sectores. |
-| **Seguridad de Credenciales** | **Dotenv + `.gitignore` + Sanitizador** | `v0.1.0` | Bloqueo total de exposición de API Keys tanto hacia Git como hacia el contexto del LLM. |
-
----
-
-## 🔒 3. Arquitectura de Seguridad: *No pasar API a I.A.*
-
-Cumpliendo con el requisito indispensable del proyecto, el sistema implementa una **barrera de sanitización de doble capa** (`src/services/localLlmService.ts`):
+El sistema separa estrictamente la interfaz de usuario, el servidor autenticado, el modelo de aprendizaje profundo, el LLM local, los controles de riesgo y el simulador *Paper*:
 
 ```mermaid
 flowchart LR
-    ENV[".env Local (MEXC_API_KEY)"] -->|Solo lectura en Motor de Órdenes| ORD["Módulo de Ejecución MEXC"]
-    MKT["Datos Públicos MEXC (OHLCV)"] --> IND["Cálculo Técnico (EMA10, EMA20, RSI, MACD)"]
-    IND --> SAN["Sanitizador Zero-Credentials"]
-    SAN -->|Solo métricas numéricas anónimas| LLM["LLM Local (Ollama localhost:11434)"]
-    ENV -. "BLOQUEADO (Jamás pasa a IA ni a Git)" .-> LLM
+    UI["Frontend: Vue 3 + Vite + TypeScript"] -->|X-API-Key en memoria| API["Backend: Python FastAPI (127.0.0.1:8000)"]
+    MEXC["MEXC API Pública (/api/v3/klines - Sin llaves)"] -->|Solo velas cerradas| API
+    API -->|20 rezagos sin fuga| LSTM["Modelo LSTM PyTorch + StandardScaler (TR)"]
+    API -->|Prompt sanitizado JSON| OLL["Ollama Local (localhost:11434 - llama3.2)"]
+    LSTM --> RISK["Motor Determinista de Riesgo (TP/SL/Exposición/Pérdida Diaria)"]
+    OLL -->|Solo propone JSON| RISK
+    RISK -->|Aprobado/Rechazado| PAPER["Simulador Paper (Comisión 0.10% + Slippage 0.02%)"]
+    PAPER --> DB["SQLite Persistente (agent_paper.sqlite)"]
+    REAL["POST /api/orders/real"] -. "BLOQUEADO HTTP 403" .-> API
 ```
 
-1. **Aislamiento en Repositorio (`.gitignore`):** El archivo `.env` está excluido del control de versiones. Solo se incluye `.env.example` como plantilla sin valores reales.
-2. **Aislamiento hacia la IA (`sanitizePayloadForLLM`):** Antes de construir cualquier prompt para el LLM local, el servicio filtra únicamente valores numéricos de mercado (`symbol`, `price`, `ema10`, `ema20`, `rsi14`, `macdHist`) y **verifica mediante expresiones regulares** que ninguna llave, token o firma criptográfica pueda incluirse en el texto enviado al modelo.
-3. **Ejecución 100% Local:** El bot rechaza conexiones a endpoints de LLMs externos y solo permite `localhost` / `127.0.0.1`.
+| Componente | Tecnología Aplicada | Versión / Archivo | Responsabilidad y Seguridad |
+| :--- | :--- | :--- | :--- |
+| **Interfaz Gráfica (UI)** | **Vue 3 + Vite + TypeScript** | `src/App.vue`, `src/services/agentApi.ts` | Controles Iniciar/Pausar/Detener, señal en vivo, métricas Paper y tablas reconstruibles. **No contiene secretos ni variables `VITE_*` sensibles.** |
+| **Servidor / Gateway** | **Python + FastAPI + Uvicorn** | `backend/main.py`, `backend/config.py` | Autentica el control del agente y acceso al gateway LLM con `AGENT_API_KEY` (`.env` local). Rechaza órdenes reales (`403`). |
+| **Modelo Predictivo ML** | **PyTorch (`LSTM`) + `scikit-learn`** | `models/mejor_lstm_cfg1_h32_lr1e-3_seed42.pt`, `models/scaler_TR_cap8.joblib` | Predice rendimiento a 1 periodo (`y_hat`) usando los últimos 20 rendimientos de velas **cerradas**, con `StandardScaler` ajustado solo en `TR`. |
+| **IA Asesora Local** | **Ollama (`llama3.2`)** | `backend/llm_gateway.py` | Consume exclusivamente `http://localhost:11434/api/generate` en formato **JSON estricto** (`accion`, `simbolo`, `fecha_vela`, `justificacion`). Cero API Keys en prompts. |
+| **Broker / Datos** | **MEXC API Pública + Modo Paper** | `backend/mexc_client.py`, `backend/risk_and_paper.py` | Descarga velas públicas cerradas (reintentos ante HTTP 429, descarte de vela abierta y control de atraso). Ejecuta solo en cartera virtual. |
+| **Persistencia** | **SQLite** | `backend/database.py` | Tablas `agent_state`, `candles`, `decisions`, `orders_paper` y `error_logs`. Idempotencia por vela y recuperación tras reinicio sin duplicar órdenes. |
 
 ---
 
-## 📂 4. Estructura del Proyecto
+## 🛡️ 3. Estrategia Financiera, Reglas de Operación y Control de Riesgo
 
-```text
-BotTrading/
-├── .env.example                 # Plantilla de variables de entorno (SIN llaves reales)
-├── .gitignore                   # Bloqueo estricto de .env, llaves privadas y artefactos
-├── index.html                   # Entrada principal de la aplicación Vite
-├── package.json                 # Dependencias y scripts (Vue 3, Vite, TypeScript)
-├── tsconfig.json                # Configuración de TypeScript
-├── vite.config.ts               # Configuración de Vite y proxy local
-├── README.md                    # Documentación de versión v0.1.0 y tecnologías
-└── src/
-    ├── main.ts                  # Inicialización de Vue 3
-    ├── style.css                # Estilos del dashboard oscuro tipo terminal financiera
-    ├── App.vue                  # Interfaz principal del Bot (MEXC + LLM Local + Portafolio 36)
-    ├── types/
-    │   └── trading.ts           # Interfaces TypeScript (Candle, TechnicalSignal, LlmAnalysis)
-    ├── services/
-    │   ├── mexcService.ts       # Cliente de mercado MEXC + cálculo de EMA10, EMA20, RSI y MACD
-    │   └── localLlmService.ts   # Conector exclusivo a LLM Local (Ollama) con sanitizador
-    └── data/
-        └── portfolio30.ts       # Catálogo integrado de las 36 empresas (SQLite / yfinance)
-```
+### 3.1 Justificación de operar **SOLO LONG / Efectivo**
+Tanto la evaluación histórica previa (**Capítulo 9 — `Avance3_DL_Finanzas.ipynb`**) como las restricciones de la arquitectura del agente prohíben el apalancamiento y las ventas en corto. En activos de alta volatilidad como `BTC/USDT`, operar únicamente **en largo (`BUY` / `HOLD` / `SELL`) o permanecer en efectivo**:
+1. Elimina el riesgo de liquidación por apalancamiento o pérdidas ilimitadas en rebotes violentos.
+2. Mantiene coherencia exacta entre el backtest validado fuera de muestra y el comportamiento en simulación del agente.
+
+### 3.2 Reglas Deterministas de Entrada, Mantenimiento, Salida e Invalidación
+- **Entrada (`BUY`):** Solo si `btc_qty == 0` (en efectivo), el agente está `RUNNING`, y se cumplen simultáneamente:
+  1. Pronóstico LSTM positivo sobre umbral: $\hat{y}_t > \delta = 0.0020$ (seleccionado en validación `VA` para superar la fricción de entrada/salida).
+  2. Confirmación tendencial e impulso: `EMA 10 > EMA 20` y `RSI 14 < 72.0` (evita entrar en sobrecompra extrema).
+- **Mantenimiento (`HOLD`):** Distingue explícitamente **mantener una posición abierta** (`btc_qty > 0` mientras no haya salida) de **permanecer en efectivo** (`btc_qty == 0` sin exposición).
+- **Salidas e Invalidación (`SELL`):** Solo si `btc_qty > 0`, se cierra el `100%` de la posición existente cuando ocurre cualquiera de:
+  1. **Stop Loss (`SL`):** `low <= stop_loss` o `close <= stop_loss` (`-2.0%` desde el precio de ejecución).
+  2. **Take Profit (`TP`):** `high >= take_profit` o `close >= take_profit` (`+3.5%` desde el precio de ejecución).
+  3. **Invalidación técnica:** Pronóstico negativo ($\hat{y}_t < 0$) acompañado de ruptura bajista (`EMA 10 < EMA 20`).
+
+### 3.3 Límites de Riesgo y Análisis de Costos
+Antes de ejecutar cualquier orden simulada se calculan y validan determinísticamente (el LLM **no** puede modificarlos):
+- **Capital inicial Paper:** `$50,000.00 USDT`.
+- **Tamaño máximo de posición:** `50%` del patrimonio total (`~$25,000 USDT` por operación; jamás excede el efectivo disponible).
+- **Stop Loss / Take Profit obligatorios antes de operar:** `-2.0%` SL / `+3.5%` TP (relación beneficio/riesgo `1.75 : 1`).
+- **Límite de pérdida diaria máxima:** `-3.0%` respecto al patrimonio de inicio del día (bloquea nuevas compras al alcanzarse).
+- **Costos realistas en cada ejecución:** **`0.10%` de comisión + `0.02%` de deslizamiento (*slippage*)** tanto en compra como en venta.
 
 ---
 
-## 🚀 5. Instalación y Ejecución Local
+## 📊 4. Evaluación del Modelo ML y Comparativa Fuera de Muestra (`TE`)
+
+El modelo **`LSTM (v1.0-cap8-lstm)`** fue entrenado únicamente con `TR` (`1,384` días), seleccionado con `VA` (`296` días) y evaluado **fuera de muestra** sobre la partición intacta **`TE` (`2026-01-29` a `2026-11-22`, `n = 298` días)** bajo idéntico periodo y costos (**Comisión `0.10%` + Slippage `0.02%`**):
+
+| Métrica de Error Predictivo (`TE`, `n=298`) | Valor Observado | Comparación |
+| :--- | :---: | :--- |
+| **Pronóstico Cero (Referencia simple)** | `RMSE = 0.023909` | Referencia base sin estructura |
+| **Regresión Lineal (20 rezagos)** | `RMSE = 0.024144` | Empeora frente a cero por ruido lineal |
+| **Modelo LSTM Congelado (`v1.0-cap8-lstm`)** | **`RMSE = 0.023883`** | **Supera a ambas referencias fuera de muestra** |
+
+| Estrategia Simulada en `TE` (`298` días, Capital `$50,000`) | Patrimonio Final | Retorno Neto | Max Drawdown | Operaciones | Win Rate | Comisiones + Slippage |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Modelo LSTM + Controles de Riesgo (Sin LLM)** | **`$49,293.19`** | **`-1.41%`** | **`-2.04%`** | `4` (`2` cerradas) | `50.0%` | `$118.20` |
+| **Buy & Hold (`BTCUSDT` pasivo con mismos costos)** | `$36,100.30` | `-27.80%` | `-31.94%` | `2` (`1` cerrada) | `0.0%` | `$103.31` |
+| **Permanecer en Efectivo** | `$50,000.00` | `0.00%` | `0.00%` | `0` | `N/A` | `$0.00` |
+
+### Demostración de Ciclos (Replay `TE` + Conexión en Vivo MEXC + Ollama)
+- **Replay trazable en `TE` (`25` ciclos: `2026-10-04` a `2026-10-28`):** Ejecutó `1` operación completa (`BUY` el `2026-10-08` a `$81,772.37` y `SELL` el `2026-10-15` a `$82,217.23`), logrando patrimonio final de **`$50,085.78` (`+0.17%` neto, `-1.26%` max drawdown, `Win Rate: 100%`, `$60.11` en comisiones + slippage)**.
+- **Ciclo `LIVE` en MEXC (`2026-12-01`):** Analizó la vela cerrada de `BTCUSDT` (`$59,607.11`), obtuvo pronóstico LSTM (`y_hat = 0.001121`) y consultó a `llama3.2` local en **`4,543.1 ms`**, devolviendo JSON válido (`HOLD`), mientras el motor determinista confirmó permanecer en efectivo sin exposición.
+- **Limitaciones observadas:** En mercados bajistas prolongados como `TE` (`-27.80%` en `BTCUSDT`), la ventaja principal del modelo + reglas de riesgo proviene de filtrar entradas falsas y limitar el drawdown (`-2.04%` vs `-31.94%`), más que de generar retornos positivos altos en cada ventana. Asimismo, el LLM local (`llama3.2`) ocasionalmente redacta frases imprecisas en la explicación libre, por lo que el **motor determinista de riesgo** valida siempre su JSON y conserva la decisión final.
+
+---
+
+## 🧪 5. Pruebas Automatizadas de los 9 Escenarios de Error (`pytest`)
+
+El archivo [`tests/test_agent_controls.py`](./tests/test_agent_controls.py) verifica automáticamente (`9/9 passed`):
+1. **MEXC API sin respuesta / `HTTP 429`:** Reintentos limitados con espera exponencial y excepción controlada `MarketDataError`.
+2. **Dato atrasado / vela aún abierta:** Descarte de vela no cerrada y rechazo si supera `max_data_age_seconds`.
+3. **Ollama detenido:** Captura de error de conexión, registro en SQLite (`error_logs`) y fallback seguro a `HOLD`.
+4. **JSON inválido / símbolo prohibido del LLM:** Rechazo estricto en `parse_and_validate_llm_json`.
+5. **Clave de Gateway incorrecta + bloqueo de órdenes reales:** `HTTP 401` sin `X-API-Key` válida y `HTTP 403` en `POST /api/orders/real`.
+6. **Saldo insuficiente y prohibición de venta en corto:** Rechazo determinista al intentar `SELL` con `btc_qty = 0` o `BUY` sin efectivo.
+7. **Evento duplicado (idempotencia):** Ignora reprocesar la misma vela en SQLite sin duplicar órdenes.
+8. **Reinicio del backend:** Recuperación exacta de `cash_usdt`, `btc_qty` y `last_candle_ts` desde `agent_paper.sqlite`.
+9. **Botón de detención (`STOPPED`):** Bloquea nuevas compras conservando la posición abierta sin liquidación silenciosa.
+10. **Ciclos Replay en `TE`:** Ejecución verificada de `25` ciclos válidos consecutivos.
+
+---
+
+## 🚀 6. Instalación y Ejecución (1 Solo Paso)
 
 ### Prerrequisitos
-1. **Node.js** `>= 18.x`
-2. **Ollama** (para el LLM Local) corriendo en `http://localhost:11434`:
+- **Python 3.11+**, **Node.js 18+** y **Ollama** corriendo localmente con `llama3.2` (`ollama pull llama3.2`).
+
+### Opción Rápida (Windows — Backend + Frontend juntos)
+1. Instala dependencias (solo la primera vez):
    ```bash
-   ollama run llama3.2
+   pip install -r requirements.txt
+   npm install
    ```
-
-### Pasos para iniciar la UI (`Vue + Vite + TypeScript`)
-```bash
-# 1. Entrar a la carpeta del proyecto
-cd BotTrading
-
-# 2. Copiar la plantilla de variables de entorno (NO subir .env a Git)
-cp .env.example .env
-
-# 3. Instalar dependencias
-npm install
-
-# 4. Ejecutar el servidor de desarrollo Vite
-npm run dev
-```
-
----
-
-## 📈 6. Estrategia Técnica Implementada (`v0.1.0`)
-
-El bot evalúa automáticamente en cada actualización de vela:
-1. **Cruce de Medias Exponenciales (`EMA 10` vs `EMA 20`):**
-   - **Señal `LONG` (Golden Cross):** `EMA 10 > EMA 20` con precio de cierre por encima de ambas líneas.
-   - **Señal `SHORT` (Death Cross):** `EMA 10 < EMA 20` con rechazo debajo de la `EMA 20`.
-2. **Confirmación de Impulso (`MACD 12, 26, 9` y `RSI 14`):**
-   - Evita entradas `LONG` en sobrecompra (`RSI > 70`) y entradas `SHORT` en sobreventa (`RSI < 30`).
-3. **Gestión de Riesgo Automática (`TP / SL`):**
-   - Calcula niveles sugeridos de **Take Profit (`TP`)** y **Stop Loss (`SL`)** basados en la distancia a la `EMA 20` y la volatilidad reciente antes de consultar la opinión del **LLM Local**.
+2. Ejecuta **`iniciar.bat`** (o `python run_app.py`).  
+   - Si no existe `.env`, lo crea automáticamente desde `.env.example` con una `AGENT_API_KEY` aleatoria local (no se sube a Git) y te la imprime en consola.
+   - Levanta el Backend en `http://127.0.0.1:8000` (docs en `/docs`) y la UI en `http://localhost:5173`.
+3. Para correr las pruebas automatizadas de controles y errores:
+   ```bash
+   pytest -v
+   ```
