@@ -12,9 +12,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .benchmark_te import run_te_benchmark
-from .config import MODELS_DIR, settings
+from .config import MODELS_DIR, SELECTED_TICKERS as SUPPORTED_SYMBOLS, settings
 from .database import TradingDatabase
-from .mexc_client import MarketDataError, SUPPORTED_SYMBOLS, fetch_closed_mexc_candles
+from .market_data import MarketDataError, fetch_historical_candles
 from .ml_service import MLModelService
 from .risk_and_paper import determine_rule_signal, execute_trading_cycle
 
@@ -53,12 +53,10 @@ def _run_live_cycle_sync(symbol: Optional[str] = None, interval: Optional[str] =
         db.update_state(symbol=sym, interval=itv)
 
     try:
-        df_closed = fetch_closed_mexc_candles(
+        df_closed = fetch_historical_candles(
             symbol=sym,
-            interval=itv,
-            limit=80,
-            max_data_age_seconds=settings.RISK.max_data_age_seconds,
-            base_url=settings.MEXC_BASE_URL,
+            start_date=settings.START_DATE,
+            exclude_today=True,
         )
         y_hat = ml_service.predict_latest_row(df_closed)
     except (MarketDataError, ValueError) as exc:
@@ -193,12 +191,10 @@ def get_dashboard(mode: Optional[str] = None):
     # Estado en vivo sugerido actual (solo lectura pública para panel visual)
     live_preview = None
     try:
-        df_live = fetch_closed_mexc_candles(
+        df_live = fetch_historical_candles(
             symbol=state["symbol"],
-            interval=state["interval"],
-            limit=80,
-            max_data_age_seconds=settings.RISK.max_data_age_seconds,
-            base_url=settings.MEXC_BASE_URL,
+            start_date=settings.START_DATE,
+            exclude_today=True,
         )
         y_hat_live = ml_service.predict_latest_row(df_live)
         last = df_live.iloc[-1]
@@ -309,7 +305,7 @@ def run_replay_cycles(req: ReplayRequest):
     slice_df = df_te.iloc[max(0, end_idx - req.cycles):end_idx].copy().reset_index(drop=True)
 
     # Reiniciar cartera Paper en modo limpio para medir el replay trazable sin mezclar con LIVE
-    db.reset_paper(symbol="BTCUSDT", interval="1d", clear_history=True)
+    db.reset_paper(symbol=settings.DEFAULT_SYMBOL, interval="1d", clear_history=True)
     db.update_state(status="RUNNING")
 
     results = []
