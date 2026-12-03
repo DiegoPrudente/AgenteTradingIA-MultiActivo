@@ -5,6 +5,8 @@ from typing import Any, Dict, Optional, Tuple
 from urllib.parse import urlparse
 import requests
 
+from .config import SELECTED_TICKERS
+
 
 ALLOWED_ACTIONS = {"BUY", "HOLD", "SELL"}
 
@@ -91,6 +93,8 @@ def parse_and_validate_llm_json(raw_text: str, expected_symbol: str, expected_ca
 
     if accion not in ALLOWED_ACTIONS:
         raise LlmGatewayError(f"Acción no permitida por el contrato: '{accion}'. Permitidas: {sorted(ALLOWED_ACTIONS)}")
+    if simbolo not in SELECTED_TICKERS:
+        raise LlmGatewayError(f"Símbolo '{simbolo}' fuera del universo permitido: {SELECTED_TICKERS}.")
     if simbolo != expected_symbol:
         raise LlmGatewayError(f"Símbolo devuelto ('{simbolo}') no coincide con el activo consultado ('{expected_symbol}').")
     if fecha_vela != expected_candle_ts:
@@ -179,3 +183,4 @@ def query_ollama_structured(
         return parsed, prompt, raw_text, latency_ms, None
     except LlmGatewayError as exc:
         return None, prompt, raw_text, latency_ms, str(exc)
+    

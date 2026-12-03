@@ -19,7 +19,7 @@ import {
 } from './services/agentApi';
 
 const apiKeyInput = ref<string>('');
-const selectedSymbol = ref<string>('BTCUSDT');
+const selectedSymbol = ref<string>('NVDA');
 const selectedInterval = ref<string>('1d');
 const activeTab = ref<'decisions' | 'orders' | 'benchmark' | 'errors'>('decisions');
 
@@ -135,12 +135,14 @@ onMounted(() => {
         </div>
 
         <div class="field">
-          <label>Activo (MEXC Público)</label>
+          <label>Activo (Universo desde 2020-01-01)</label>
           <select v-model="selectedSymbol">
-            <option value="BTCUSDT">BTCUSDT (Bitcoin / USDT)</option>
-            <option value="ETHUSDT">ETHUSDT (Ethereum / USDT)</option>
-            <option value="SOLUSDT">SOLUSDT (Solana / USDT)</option>
-            <option value="XRPUSDT">XRPUSDT (Ripple / USDT)</option>
+            <option value="NVDA">NVDA (NVIDIA)</option>
+            <option value="TSLA">TSLA (Tesla)</option>
+            <option value="COST">COST (Costco)</option>
+            <option value="SPY">SPY (S&amp;P 500 ETF)</option>
+            <option value="GLD">GLD (SPDR Gold Trust)</option>
+            <option value="BTC-USD">BTC-USD (Bitcoin)</option>
           </select>
         </div>
 

@@ -99,7 +99,7 @@ def test_4_invalid_json_and_disallowed_symbol_from_llm(isolated_env):
 
     # JSON malformado
     parsed, _, _, _, err1 = query_ollama_structured(
-        "http://localhost:11434/api/generate", "llama3.2", "BTCUSDT", "1d",
+        "http://localhost:11434/api/generate", "llama3.2", "BTC-USD", "1d",
         ts, 65000.0, 0.003, 65100.0, 64800.0, 55.0, 10.0, "BUY", False, 67000.0, 63700.0,
         mock_raw_override="esto no es json válido",
     )
@@ -113,11 +113,11 @@ def test_4_invalid_json_and_disallowed_symbol_from_llm(isolated_env):
         "justificacion": "Cambio de simbolo no autorizado",
     })
     parsed2, _, _, _, err2 = query_ollama_structured(
-        "http://localhost:11434/api/generate", "llama3.2", "BTCUSDT", "1d",
+        "http://localhost:11434/api/generate", "llama3.2", "BTC-USD", "1d",
         ts, 65000.0, 0.003, 65100.0, 64800.0, 55.0, 10.0, "BUY", False, 67000.0, 63700.0,
         mock_raw_override=bad_symbol_json,
     )
-    assert parsed2 is None and "Símbolo devuelto" in err2
+    assert parsed2 is None and ("fuera del universo permitido" in err2 or "Símbolo devuelto" in err2)
 
 
 def test_5_invalid_gateway_api_key_and_real_orders_blocked(monkeypatch):
@@ -141,10 +141,10 @@ def test_6_insufficient_balance_and_no_short_selling(isolated_env):
     ts = str(row["close_time_utc"])
 
     # Intentar SELL cuando btc_qty == 0 (venta en corto prohibida)
-    sell_json = json.dumps({"accion": "SELL", "simbolo": "BTCUSDT", "fecha_vela": ts, "justificacion": "Intento de corto."})
+    sell_json = json.dumps({"accion": "SELL", "simbolo": "BTC-USD", "fecha_vela": ts, "justificacion": "Intento de corto."})
     res_short = execute_trading_cycle(
         db=test_db, risk=RiskSettings(), candle_row=row, y_hat=-0.004,
-        model_version=ml.model_version, mode="REPLAY", symbol="BTCUSDT", interval="1d",
+        model_version=ml.model_version, mode="REPLAY", symbol="BTC-USD", interval="1d",
         ollama_url="http://localhost:11434/api/generate", ollama_model="llama3.2",
         mock_llm_raw=sell_json, use_llm=True,
     )
@@ -159,10 +159,10 @@ def test_6_insufficient_balance_and_no_short_selling(isolated_env):
     row2["ema20"] = float(row2["close"]) - 500
     row2["rsi14"] = 55.0
     ts2 = str(row2["close_time_utc"])
-    buy_json = json.dumps({"accion": "BUY", "simbolo": "BTCUSDT", "fecha_vela": ts2, "justificacion": "Senal alcista."})
+    buy_json = json.dumps({"accion": "BUY", "simbolo": "BTC-USD", "fecha_vela": ts2, "justificacion": "Senal alcista."})
     res_cash = execute_trading_cycle(
         db=test_db, risk=RiskSettings(signal_threshold_delta=-1.0), candle_row=row2, y_hat=0.005,
-        model_version=ml.model_version, mode="REPLAY", symbol="BTCUSDT", interval="1d",
+        model_version=ml.model_version, mode="REPLAY", symbol="BTC-USD", interval="1d",
         ollama_url="http://localhost:11434/api/generate", ollama_model="llama3.2",
         mock_llm_raw=buy_json, use_llm=True,
     )
@@ -179,11 +179,11 @@ def test_7_and_8_duplicate_candle_idempotency_and_backend_restart(isolated_env):
     row["ema20"] = float(row["close"]) - 500
     row["rsi14"] = 52.0
     ts = str(row["close_time_utc"])
-    buy_json = json.dumps({"accion": "BUY", "simbolo": "BTCUSDT", "fecha_vela": ts, "justificacion": "Compra valida."})
+    buy_json = json.dumps({"accion": "BUY", "simbolo": "BTC-USD", "fecha_vela": ts, "justificacion": "Compra valida."})
 
     res1 = execute_trading_cycle(
         db=test_db, risk=RiskSettings(signal_threshold_delta=0.0001), candle_row=row, y_hat=0.005,
-        model_version=ml.model_version, mode="REPLAY", symbol="BTCUSDT", interval="1d",
+        model_version=ml.model_version, mode="REPLAY", symbol="BTC-USD", interval="1d",
         ollama_url="http://localhost:11434/api/generate", ollama_model="llama3.2",
         mock_llm_raw=buy_json, use_llm=True,
     )
@@ -193,7 +193,7 @@ def test_7_and_8_duplicate_candle_idempotency_and_backend_restart(isolated_env):
     # Re-enviar la MISMA vela -> debe ignorarse por idempotencia
     res_dup = execute_trading_cycle(
         db=test_db, risk=RiskSettings(signal_threshold_delta=0.0001), candle_row=row, y_hat=0.005,
-        model_version=ml.model_version, mode="REPLAY", symbol="BTCUSDT", interval="1d",
+        model_version=ml.model_version, mode="REPLAY", symbol="BTC-USD", interval="1d",
         ollama_url="http://localhost:11434/api/generate", ollama_model="llama3.2",
         mock_llm_raw=buy_json, use_llm=True,
     )
@@ -208,7 +208,7 @@ def test_7_and_8_duplicate_candle_idempotency_and_backend_restart(isolated_env):
 
     res_after_restart = execute_trading_cycle(
         db=restarted_db, risk=RiskSettings(signal_threshold_delta=0.0001), candle_row=row, y_hat=0.005,
-        model_version=ml.model_version, mode="REPLAY", symbol="BTCUSDT", interval="1d",
+        model_version=ml.model_version, mode="REPLAY", symbol="BTC-USD", interval="1d",
         ollama_url="http://localhost:11434/api/generate", ollama_model="llama3.2",
         mock_llm_raw=buy_json, use_llm=True,
     )
